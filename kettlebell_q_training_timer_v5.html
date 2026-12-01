@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15191d">
+<title>Kettlebell Q Training Timer</title>
+<style>
+:root{color-scheme:dark;--bg:#15191d;--panel:#222a31;--panel2:#303a43;--text:#f5f7f8;--muted:#aeb8c1;--orange:#f3a044;--green:#7bc99d}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:18px 14px 30px;background:linear-gradient(160deg,#242d34,#111518 72%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+.app{max-width:520px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 20px}
+.brand{font-size:13px;letter-spacing:.12em;font-weight:850;color:var(--orange)}
+.tag{font-size:11px;color:var(--muted);border:1px solid #4b5660;border-radius:99px;padding:6px 10px}
+h1{font-size:22px;margin:0 0 4px}.sub{font-size:12px;color:var(--muted)}
+.panel{background:rgba(34,42,49,.97);border:1px solid #39434c;border-radius:18px;padding:16px;margin:13px 0;box-shadow:0 8px 24px #0003}
+.timer{text-align:center;padding:20px 14px 16px}
+.phase{font-size:13px;letter-spacing:.14em;color:var(--muted);font-weight:700}
+.clock{font-size:clamp(64px,18vw,82px);font-weight:850;line-height:1.2;font-variant-numeric:tabular-nums;margin:8px 0}
+.round{font-size:13px;color:var(--muted)}
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:19px}
+button{border:0;border-radius:12px;padding:14px 8px;font-size:15px;font-weight:800;background:var(--orange);color:#171b1f;cursor:pointer}
+button.secondary{background:#4a5661;color:white}button:active{transform:scale(.98)}
+.section{font-size:13px;font-weight:850;color:var(--orange);letter-spacing:.05em;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}
+input,select{width:100%;min-height:48px;border-radius:11px;border:1px solid #4a5661;background:var(--panel2);color:white;padding:10px 12px;font-size:17px}
+.counts{display:flex;gap:8px}.counts button{flex:1;padding:12px 4px;background:#4a5661;color:white}.counts button.active{background:var(--orange);color:#171b1f}
+.bpmrow{display:flex;align-items:end;justify-content:space-between}.bpm{font-size:34px;font-weight:850;font-variant-numeric:tabular-nums}.bpm small{font-size:12px;color:var(--muted);font-weight:600}
+input[type=range]{padding:0;min-height:28px;accent-color:var(--orange);background:transparent;border:0;margin:12px 0}
+.quick{display:flex;gap:8px}.quick button{flex:1;padding:10px 4px;font-size:13px;background:#4a5661;color:white}
+.status{min-height:20px;margin-top:10px;text-align:center;color:var(--green);font-size:12px}
+.note{font-size:11px;line-height:1.6;color:var(--muted);margin:10px 2px 0}
+footer{text-align:center;color:#7f8b95;font-size:11px;margin-top:18px}
+</style>
+</head>
+<body>
+<main class="app">
+<header><div><div class="brand">KETTLEBELL Q</div><div class="sub">MOVE WELL, EVERY DAY</div></div><div class="tag">TRAINING TIMER / V5</div></header>
+<h1>リズム・トレーニング</h1><div class="sub">時間とテンポを組み合わせる筋トレタイマー</div>
+
+<section class="panel timer">
+ <div class="phase" id="phase">READY</div>
+ <div class="clock" id="clock">00:30</div>
+ <div class="round" id="round">全 5 セット</div>
+ <div class="controls">
+  <button id="start">スタート</button><button class="secondary" id="pause">一時停止</button><button class="secondary" id="reset">リセット</button>
+ </div>
+ <div class="status" id="status">設定してスタートしてください</div>
+</section>
+
+<section class="panel">
+ <div class="section">01　インターバル設定</div>
+ <div class="grid">
+  <div><label for="work">運動時間（秒）</label><input id="work" type="number" min="1" max="3600" value="20"></div>
+  <div><label for="rest">休憩時間（秒）</label><input id="rest" type="number" min="0" max="3600" value="15"></div>
+  <div><label for="sets">セット数</label><input id="sets" type="number" min="1" max="50" value="5"></div>
+  <div><label>開始カウントダウン</label><div class="counts" id="countChoices"><button data-count="5" class="active">5秒</button><button data-count="10">10秒</button><button data-count="30">30秒</button></div></div>
+ </div>
+</section>
+
+<section class="panel">
+ <div class="section">02　リズム設定</div>
+ <div class="bpmrow"><div><label>テンポ</label><div class="bpm"><span id="bpmValue">80</span> <small>BPM</small></div></div><div class="tag">運動中のみ再生</div></div>
+ <input id="bpm" type="range" min="40" max="180" value="80">
+ <div class="quick"><button data-bpm="60">60</button><button data-bpm="80">80</button><button data-bpm="100">100</button><button data-bpm="120">120</button></div>
+ <p class="note">テンポを上げるとリズムが速くなります。拍数や音色の選択はありません。</p>
+</section>
+<footer>Kettlebell Q Training Timer · Prototype 5.0</footer>
+</main>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ let audio=null, timer=null, phase='ready', remaining=30, setNo=1, paused=true, countdown=5, nextBeat=0, beatNo=0, lastNow=0;
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,Number(v)||min));
+ const cfg=()=>({work:clamp($('work').value,1,3600),rest:clamp($('rest').value,0,3600),sets:clamp($('sets').value,1,50),bpm:clamp($('bpm').value,40,180)});
+ const STORAGE_KEY='kettlebellQTimerSettingsV5';
+ function saveSettings(){
+  try{
+   localStorage.setItem(STORAGE_KEY,JSON.stringify({
+    work:clamp($('work').value,1,3600),
+    rest:clamp($('rest').value,0,3600),
+    sets:clamp($('sets').value,1,50),
+    bpm:clamp($('bpm').value,40,180),
+    countdown:countdown
+   }));
+  }catch(e){}
+ }
+ function loadSettings(){
+  try{
+   const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');
+   if(!saved)return;
+   if(saved.work!=null)$('work').value=clamp(saved.work,1,3600);
+   if(saved.rest!=null)$('rest').value=clamp(saved.rest,0,3600);
+   if(saved.sets!=null)$('sets').value=clamp(saved.sets,1,50);
+   if(saved.bpm!=null){$('bpm').value=clamp(saved.bpm,40,180);$('bpmValue').textContent=$('bpm').value;}
+   if([5,10,30].includes(Number(saved.countdown))){
+    countdown=Number(saved.countdown);
+    document.querySelectorAll('[data-count]').forEach(b=>b.classList.toggle('active',Number(b.dataset.count)===countdown));
+   }
+  }catch(e){}
+ }
+ function audioCtx(){if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();return audio}
+ // 音量はアプリ内の初期値を従来より大きめに設定。端末側の音量にも依存します。
+ function tone(freq=900,duration=.09,volume=.24,wave='sine',delay=0){
+  const c=audioCtx(),o=c.createOscillator(),g=c.createGain(),t=c.currentTime+delay;
+  o.type=wave;o.frequency.setValueAtTime(freq,t);o.connect(g);g.connect(c.destination);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+.008);
+  g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  o.start(t);o.stop(t+duration+.02);
+ }
+ function rhythm(){tone(920,.065,.23,'square')}
+ // 運動から休憩への切り替え：「ビー・ビー」と短いブザーを2回
+ function workEnd(){
+  tone(1050,.18,.34,'square',0);
+  tone(1050,.18,.34,'square',.32);
+ }
+ // 全セット終了：「ビー・ビー・ビー」を2セット（計6回）
+ function allSetsEnd(){
+  [0,.28,.56,1.18,1.46,1.74].forEach(t=>tone(1250,.18,.38,'square',t));
+ }
+ function restStart(){}
+ function restEnd(){tone(760,.12,.27,'sine',0);tone(1040,.16,.27,'sine',.16)}
+ function fmt(sec){sec=Math.max(0,Math.ceil(sec));return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
+ function label(){return phase==='work'?'WORK':phase==='rest'?'REST':phase==='count'?'GET READY':phase==='done'?'FINISHED':'READY'}
+ function paint(){
+  $('phase').textContent=label();
+  $('clock').textContent=phase==='count'?String(Math.max(0,Math.ceil(remaining))):fmt(remaining);
+  $('round').textContent=phase==='ready'?'全 '+cfg().sets+' セット':phase==='done'?'トレーニング終了':setNo+' / '+cfg().sets+' セット';
+ }
+ function stop(){if(timer){clearInterval(timer);timer=null}}
+ function finish(){phase='done';remaining=0;stop();paused=true;allSetsEnd();$('status').textContent='全セット終了！お疲れさまでした';paint()}
+ function beginWork(){
+  phase='work';remaining=cfg().work;beatNo=0;nextBeat=performance.now();lastNow=performance.now();
+  if(setNo>1)restEnd();
+  paint();
+ }
+ function nextSet(){
+  if(setNo>=cfg().sets){finish();return}
+  setNo++;
+  if(cfg().rest>0){phase='rest';remaining=cfg().rest;restStart()}
+  else beginWork();
+  paint();
+ }
+ function start(){
+  if(!paused)return;
+  audioCtx();paused=false;$('status').textContent='トレーニング中';
+  if(phase==='ready'||phase==='done'){
+   setNo=1;phase='count';remaining=countdown;lastNow=performance.now();nextBeat=0;
+  }
+  let last=performance.now();stop();
+  timer=setInterval(()=>{
+   const now=performance.now(),dt=(now-last)/1000;last=now;
+   if(phase==='count'){
+    remaining-=dt;
+    if(remaining<=0){beginWork()}
+   }else if(phase==='work'){
+    remaining-=dt;
+    const period=60000/cfg().bpm;
+    while(now>=nextBeat){rhythm();beatNo++;nextBeat+=period}
+    if(remaining<=0){
+     if(setNo>=cfg().sets){finish()}
+     else{workEnd();nextSet()}
+    }
+   }else if(phase==='rest'){
+    remaining-=dt;
+    if(remaining<=0)beginWork();
+   }
+   paint();
+  },25);
+  paint();
+ }
+ function pause(){if(!paused){paused=true;stop();$('status').textContent='一時停止中'}}
+ function reset(){pause();phase='ready';setNo=1;remaining=cfg().work;$('status').textContent='設定してスタートしてください';paint()}
+ $('start').addEventListener('click',start);
+ $('pause').addEventListener('click',pause);
+ $('reset').addEventListener('click',reset);
+ $('bpm').addEventListener('input',()=>{$('bpmValue').textContent=$('bpm').value;saveSettings()});
+ document.querySelectorAll('[data-bpm]').forEach(b=>b.addEventListener('click',()=>{$('bpm').value=b.dataset.bpm;$('bpmValue').textContent=b.dataset.bpm;saveSettings()}));
+ document.querySelectorAll('[data-count]').forEach(b=>b.addEventListener('click',()=>{countdown=Number(b.dataset.count);document.querySelectorAll('[data-count]').forEach(x=>x.classList.toggle('active',x===b));saveSettings()}));
+ ['work','rest','sets'].forEach(id=>$(id).addEventListener('change',()=>{if(phase==='ready'){remaining=cfg().work;paint()}saveSettings()}));
+ loadSettings();
+ remaining=cfg().work;paint();
+})();
+</script>
+</body></html>
